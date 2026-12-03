@@ -181,6 +181,7 @@ packages:
       - notion
       - obsidian
       - raycast
+      - reader
       - shortcat
       - slack
       - sloth
@@ -205,6 +206,8 @@ packages:
 
     # Large applications and hardware drivers (Installed if workstation=true)
     workstation:
+      - adobe-acrobat-reader
+      - adobe-creative-cloud
       - elgato-control-center
       - elgato-stream-deck
       - gnucash
@@ -212,6 +215,7 @@ packages:
       - logi-options+
       - microsoft-office
       - microsoft-teams
+      - obs
       - whatsapp
 
   # APT packages (fallback or bootstrap for Linux)
