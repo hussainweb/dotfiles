@@ -20,7 +20,7 @@ if command -v npx &> /dev/null; then
     {{ if .development -}}
     TARGET_AGENTS="$TARGET_AGENTS antigravity antigravity-cli warp zed"
     {{- end }}
-    {{ if and .development .work -}}
+    {{ if or (and .development .work) (lookPath "claude") -}}
     TARGET_AGENTS="$TARGET_AGENTS claude-code"
     {{- end }}
 

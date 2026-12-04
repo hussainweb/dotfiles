@@ -2,6 +2,7 @@ global_skills:
   - repo: hussainweb/skills
     skills:
       - acli
+      - akiflow-tasks
       - capture-learning
       - dev-tooling
       - hussainweb-writing-style
