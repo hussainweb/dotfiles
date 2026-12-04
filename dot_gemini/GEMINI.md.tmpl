@@ -33,6 +33,7 @@
 - **MCP Installation:** Prefer MCP installation in the `.agents` directory where Antigravity can read it (e.g., `.agents/mcp_config.json`). Avoid installing it in the root directory as a `.mcp.json` file, which is a Claude Code-specific path that Antigravity does not read. Do not suggest or configure plugins unless the use case is relevant for a plugin (a collection of skills and agents).
 - **MCP Scope:** Unless otherwise specified, always assume that MCP installation will be project-specific. Only install an MCP server globally if explicitly asked.
 
+{{ template "task-routing.md" . }}
 ## Beads: What to Track
 In a project with `.beads/`, check on every turn whether the turn produced something worth tracking, and track it then rather than at session end. Most turns produce nothing; that is fine.
 - **Issues:** Use `bd create`, or `bd note` on an existing bead, for work to do, deferred work with its reason, open questions awaiting a decision, and the outcome of a decision on the bead it belongs to.

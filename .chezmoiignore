@@ -11,3 +11,4 @@ CLAUDE.md
 {{ if not .macos }}.config/herdr-app/**{{ end }}
 {{ if not .development }}.gemini/antigravity-cli/**{{ end }}
 {{ if not .agents }}.config/bd/**{{ end }}
+{{ if not .agents }}.hermes/**{{ end }}

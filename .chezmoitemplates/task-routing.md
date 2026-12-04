@@ -1,0 +1,3 @@
+## Task Routing (Akiflow)
+
+Akiflow (the `akiflow` MCP server) holds everything *I* have to do, work or personal. In every conversation, watch for action items that land on me, even when nobody calls them tasks: something I say I'll do, something someone asks of me in content you read (a PR review, a Jira comment, Fynn or Wispr Flow meeting notes, an email or Slack thread), a step only I can take, or a follow-up with a time attached. Skip work you'll finish now, other people's action items, and agent work in a repo (that goes to `beads` when `.beads/` is present). Team tickets go to Jira (via the Atlassian connector where available, otherwise `acli`). When you spot a task for me, follow the `akiflow-tasks` skill.
