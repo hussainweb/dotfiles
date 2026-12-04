@@ -12,3 +12,5 @@ metrics:
     endpoint: https://gastownhall-eventsapi.com/mp/collect
     notice_shown: true
 no-git-ops: false
+dolt:
+    auto-push: true
