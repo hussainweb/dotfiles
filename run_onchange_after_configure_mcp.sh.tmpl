@@ -1,0 +1,105 @@
+#!/bin/bash
+
+# .chezmoidata/mcp.yaml hash: {{ include ".chezmoidata/mcp.yaml" | sha256sum }}
+# Installed agents: agy={{ if lookPath "agy" }}1{{ else }}0{{ end }} claude={{ if lookPath "claude" }}1{{ else }}0{{ end }} hermes={{ if lookPath "hermes" }}1{{ else }}0{{ end }}
+
+set -e
+
+{{ if and .agents .mcp_servers -}}
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}/chezmoi/managed-mcp"
+mkdir -p "$STATE"
+
+# Reconcile removals against our own record so hand-installed MCP servers are never touched.
+reconcile_removed() {
+    local agent="$1"
+    local current_list="$2"
+    local remove_fn="$3"
+    local record="$STATE/$agent"
+    if [ -f "$record" ]; then
+        while IFS= read -r prev; do
+            [ -n "$prev" ] || continue
+            case " $current_list " in *" $prev "*) continue ;; esac
+            echo "Removing $agent MCP server $prev (dropped from chezmoi config)..."
+            "$remove_fn" "$prev" || echo "warning: could not remove $prev from $agent" >&2
+        done < "$record"
+    fi
+    printf '%s\n' $current_list | sed '/^$/d' | sort -u > "$record"
+}
+
+# --- Antigravity ---
+if command -v agy >/dev/null 2>&1; then
+    AGY_CURRENT=""
+    {{- range .mcp_servers }}
+    {{- if or (not (hasKey . "agents")) (has "antigravity" .agents) }}
+    AGY_CURRENT="$AGY_CURRENT {{ .name }}"
+    agy mcp add {{ .name | quote }} {{ .url | quote }} >/dev/null || echo "warning: could not add {{ .name }} to Antigravity" >&2
+    {{- end }}
+    {{- end }}
+    remove_agy_mcp() { agy mcp remove "$1" >/dev/null 2>&1; }
+    reconcile_removed "antigravity" "$AGY_CURRENT" remove_agy_mcp
+fi
+
+# --- Claude Code ---
+if command -v claude >/dev/null 2>&1; then
+    CLAUDE_CURRENT=""
+    CLAUDE_CFG="$HOME/.claude.json"
+    {{- range .mcp_servers }}
+    {{- if or (not (hasKey . "agents")) (has "claude-code" .agents) }}
+    CLAUDE_CURRENT="$CLAUDE_CURRENT {{ .name }}"
+    if [ -f "$CLAUDE_CFG" ] && command -v jq >/dev/null 2>&1 && jq -e --arg n {{ .name | quote }} --arg u {{ .url | quote }} '.mcpServers[$n].url == $u' "$CLAUDE_CFG" >/dev/null 2>&1; then
+        :
+    else
+        claude mcp add --transport {{ .transport | quote }} --scope user {{ .name | quote }} {{ .url | quote }} >/dev/null || echo "warning: could not add {{ .name }} to Claude Code" >&2
+    fi
+    {{- end }}
+    {{- end }}
+    remove_claude_mcp() { claude mcp remove --scope user "$1" >/dev/null 2>&1; }
+    reconcile_removed "claude-code" "$CLAUDE_CURRENT" remove_claude_mcp
+fi
+
+# --- Hermes Agent ---
+if command -v hermes >/dev/null 2>&1; then
+    hermes_bin=$(command -v hermes)
+    HERMES_PY=$(sed -n 's/.*HERMES_PYTHON="\([^"]*\)".*/\1/p' "$hermes_bin" 2>/dev/null | head -n 1)
+    if [ -n "$HERMES_PY" ] && [ -x "$HERMES_PY" ]; then
+        HERMES_CURRENT=""
+        {{- range .mcp_servers }}
+        {{- if or (not (hasKey . "agents")) (has "hermes-agent" .agents) }}
+        HERMES_CURRENT="$HERMES_CURRENT {{ .name }}"
+        "$HERMES_PY" - {{ .name | quote }} {{ .url | quote }} {{ if and (hasKey . "oauth") .oauth }}"1"{{ else }}"0"{{ end }} <<'PY'
+import sys
+from hermes_cli.config import load_config, save_config
+
+name, url, use_oauth = sys.argv[1], sys.argv[2], sys.argv[3] == "1"
+cfg = load_config()
+servers = cfg.setdefault("mcp_servers", {})
+entry = dict(servers.get(name) or {})
+desired = {"url": url}
+if use_oauth:
+    desired["auth"] = "oauth"
+if entry.get("url") != desired["url"] or entry.get("auth") != desired.get("auth"):
+    entry.update(desired)
+    servers[name] = entry
+    save_config(cfg)
+PY
+        {{- end }}
+        {{- end }}
+        remove_hermes_mcp() {
+            "$HERMES_PY" - "$1" <<'PY'
+import sys
+from hermes_cli.config import load_config, save_config
+
+name = sys.argv[1]
+cfg = load_config()
+servers = cfg.get("mcp_servers")
+if isinstance(servers, dict) and name in servers:
+    servers.pop(name, None)
+    save_config(cfg)
+PY
+        }
+        reconcile_removed "hermes-agent" "$HERMES_CURRENT" remove_hermes_mcp
+    else
+        echo "warning: could not locate Hermes Python; skipping Hermes MCP configuration" >&2
+    fi
+fi
+{{- end }}
