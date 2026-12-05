@@ -1,9 +1,20 @@
 # Remote MCP servers configured on .agents machines by
 # run_onchange_after_configure_mcp.sh.tmpl.
+# Top-level keys under mcp_servers match boolean machine tags from .chezmoi.toml.tmpl
+# (e.g. agents, personal, work).
 # Each entry targets all installed agents by default; list `agents` to restrict.
 mcp_servers:
-  - name: akiflow
-    transport: http
-    url: https://mcp.akiflow.com/mcp
-    oauth: true
-    agents: [antigravity, claude-code, hermes-agent]
+  personal:
+    - name: akiflow
+      transport: http
+      url: https://mcp.akiflow.com/mcp
+      oauth: true
+      agents: [antigravity, claude-code, hermes-agent]
+    - name: stitch
+      transport: http
+      url: https://stitch.googleapis.com/mcp
+      op_account: my.1password.com
+      headers:
+        X-Goog-Api-Key:
+          op_ref: op://Private/Stitch/credential
+      agents: [antigravity, claude-code]

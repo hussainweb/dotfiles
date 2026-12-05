@@ -6,6 +6,14 @@
 set -e
 
 {{ if and .agents .mcp_servers -}}
+{{- $servers := list -}}
+{{- range $group, $entries := .mcp_servers -}}
+  {{- if index $ $group -}}
+    {{- range $entries -}}
+      {{- $servers = append $servers . -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
 STATE="${XDG_STATE_HOME:-$HOME/.local/state}/chezmoi/managed-mcp"
 mkdir -p "$STATE"
 
@@ -29,10 +37,19 @@ reconcile_removed() {
 # --- Antigravity ---
 if command -v agy >/dev/null 2>&1; then
     AGY_CURRENT=""
-    {{- range .mcp_servers }}
-    {{- if or (not (hasKey . "agents")) (has "antigravity" .agents) }}
-    AGY_CURRENT="$AGY_CURRENT {{ .name }}"
-    agy mcp add {{ .name | quote }} {{ .url | quote }} >/dev/null || echo "warning: could not add {{ .name }} to Antigravity" >&2
+    {{- range $srv := $servers }}
+    {{- if or (not (hasKey $srv "agents")) (has "antigravity" $srv.agents) }}
+    {{- $headerFlags := "" }}
+    {{- $opAccount := default "my.1password.com" (index $srv "op_account") }}
+    {{- range $hk, $hv := (default (dict) (index $srv "headers")) }}
+        {{- $hval := $hv }}
+        {{- if and (kindIs "map" $hv) (hasKey $hv "op_ref") }}
+            {{- $hval = onepasswordRead $hv.op_ref $opAccount }}
+        {{- end }}
+        {{- $headerFlags = printf "%s --header %s" $headerFlags (printf "%s: %s" $hk $hval | quote) }}
+    {{- end }}
+    AGY_CURRENT="$AGY_CURRENT {{ $srv.name }}"
+    agy mcp add{{ $headerFlags }} {{ $srv.name | quote }} {{ $srv.url | quote }} >/dev/null || echo "warning: could not add {{ $srv.name }} to Antigravity" >&2
     {{- end }}
     {{- end }}
     remove_agy_mcp() { agy mcp remove "$1" >/dev/null 2>&1; }
@@ -43,13 +60,25 @@ fi
 if command -v claude >/dev/null 2>&1; then
     CLAUDE_CURRENT=""
     CLAUDE_CFG="$HOME/.claude.json"
-    {{- range .mcp_servers }}
-    {{- if or (not (hasKey . "agents")) (has "claude-code" .agents) }}
-    CLAUDE_CURRENT="$CLAUDE_CURRENT {{ .name }}"
-    if [ -f "$CLAUDE_CFG" ] && command -v jq >/dev/null 2>&1 && jq -e --arg n {{ .name | quote }} --arg u {{ .url | quote }} '.mcpServers[$n].url == $u' "$CLAUDE_CFG" >/dev/null 2>&1; then
+    {{- range $srv := $servers }}
+    {{- if or (not (hasKey $srv "agents")) (has "claude-code" $srv.agents) }}
+    {{- $headersMap := dict }}
+    {{- $headerFlags := "" }}
+    {{- $opAccount := default "my.1password.com" (index $srv "op_account") }}
+    {{- range $hk, $hv := (default (dict) (index $srv "headers")) }}
+        {{- $hval := $hv }}
+        {{- if and (kindIs "map" $hv) (hasKey $hv "op_ref") }}
+            {{- $hval = onepasswordRead $hv.op_ref $opAccount }}
+        {{- end }}
+        {{- $_ := set $headersMap $hk $hval }}
+        {{- $headerFlags = printf "%s --header %s" $headerFlags (printf "%s: %s" $hk $hval | quote) }}
+    {{- end }}
+    CLAUDE_CURRENT="$CLAUDE_CURRENT {{ $srv.name }}"
+    if [ -f "$CLAUDE_CFG" ] && command -v jq >/dev/null 2>&1 && jq -e --arg n {{ $srv.name | quote }} --arg u {{ $srv.url | quote }} --argjson h {{ $headersMap | toJson | quote }} '.mcpServers[$n].url == $u and ((.mcpServers[$n].headers // {}) == $h)' "$CLAUDE_CFG" >/dev/null 2>&1; then
         :
     else
-        claude mcp add --transport {{ .transport | quote }} --scope user {{ .name | quote }} {{ .url | quote }} >/dev/null || echo "warning: could not add {{ .name }} to Claude Code" >&2
+        claude mcp remove --scope user {{ $srv.name | quote }} >/dev/null 2>&1 || true
+        claude mcp add --transport {{ $srv.transport | quote }} --scope user{{ $headerFlags }} {{ $srv.name | quote }} {{ $srv.url | quote }} >/dev/null || echo "warning: could not add {{ $srv.name }} to Claude Code" >&2
     fi
     {{- end }}
     {{- end }}
@@ -63,8 +92,8 @@ if command -v hermes >/dev/null 2>&1; then
     HERMES_PY=$(sed -n 's/.*HERMES_PYTHON="\([^"]*\)".*/\1/p' "$hermes_bin" 2>/dev/null | head -n 1)
     if [ -n "$HERMES_PY" ] && [ -x "$HERMES_PY" ]; then
         HERMES_CURRENT=""
-        {{- range .mcp_servers }}
-        {{- if or (not (hasKey . "agents")) (has "hermes-agent" .agents) }}
+        {{- range $srv := $servers }}
+        {{- if or (not (hasKey $srv "agents")) (has "hermes-agent" $srv.agents) }}
         HERMES_CURRENT="$HERMES_CURRENT {{ .name }}"
         "$HERMES_PY" - {{ .name | quote }} {{ .url | quote }} {{ if and (hasKey . "oauth") .oauth }}"1"{{ else }}"0"{{ end }} <<'PY'
 import sys
