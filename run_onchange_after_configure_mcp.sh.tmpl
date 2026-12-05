@@ -78,7 +78,7 @@ if command -v claude >/dev/null 2>&1; then
         :
     else
         claude mcp remove --scope user {{ $srv.name | quote }} >/dev/null 2>&1 || true
-        claude mcp add --transport {{ $srv.transport | quote }} --scope user{{ $headerFlags }} {{ $srv.name | quote }} {{ $srv.url | quote }} >/dev/null || echo "warning: could not add {{ $srv.name }} to Claude Code" >&2
+        claude mcp add --transport {{ $srv.transport | quote }} --scope user {{ $srv.name | quote }} {{ $srv.url | quote }}{{ $headerFlags }} >/dev/null || echo "warning: could not add {{ $srv.name }} to Claude Code" >&2
     fi
     {{- end }}
     {{- end }}
