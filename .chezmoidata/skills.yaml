@@ -40,4 +40,4 @@ agent_plugins:
   - name: model-bar
     agents: [claude-code]
   - name: no-attribution
-    agents: [claude-code]
+    agents: [claude-code, antigravity]
