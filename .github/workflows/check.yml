@@ -21,22 +21,21 @@ concurrency:
 
 jobs:
   render:
-    name: ${{ matrix.os }} / ${{ matrix.profile.stack }} personal=${{ matrix.profile.personal }} work=${{ matrix.profile.work }}
+    name: ${{ matrix.os }} / ${{ matrix.stack }} personal=${{ matrix.personal }} work=${{ matrix.work }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
+      # Only the machine profiles that exist or plausibly will. A Mac is
+      # always personal and work; a full stack is always personal; the
+      # smaller stacks are servers and containers, which are neither.
       matrix:
-        os: [ubuntu-latest, macos-latest]
-        # Every stack once, plus both sides of the personal and work flags,
-        # which gate the 1Password-backed templates.
-        profile:
-          - { stack: base, personal: false, work: false }
-          - { stack: container, personal: false, work: false }
-          - { stack: agents, personal: false, work: false }
-          - { stack: development, personal: false, work: false }
-          - { stack: full, personal: false, work: false }
-          - { stack: full, personal: true, work: false }
-          - { stack: full, personal: true, work: true }
+        include:
+          - { os: ubuntu-latest, stack: base, personal: false, work: false }
+          - { os: ubuntu-latest, stack: container, personal: false, work: false }
+          - { os: ubuntu-latest, stack: agents, personal: false, work: false }
+          - { os: ubuntu-latest, stack: development, personal: true, work: true }
+          - { os: ubuntu-latest, stack: full, personal: true, work: false }
+          - { os: macos-latest, stack: full, personal: true, work: true }
     steps:
       - uses: actions/checkout@v7
 
@@ -49,6 +48,6 @@ jobs:
       - name: Render
         run: >-
           .github/ci/render.sh
-          "${{ matrix.profile.stack }}"
-          "${{ matrix.profile.personal }}"
-          "${{ matrix.profile.work }}"
+          "${{ matrix.stack }}"
+          "${{ matrix.personal }}"
+          "${{ matrix.work }}"
