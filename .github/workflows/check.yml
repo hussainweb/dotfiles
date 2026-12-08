@@ -19,9 +19,6 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  CHEZMOI_VERSION: v2.74.2
-
 jobs:
   render:
     name: ${{ matrix.os }} / ${{ matrix.profile.stack }} personal=${{ matrix.profile.personal }} work=${{ matrix.profile.work }}
@@ -41,11 +38,12 @@ jobs:
           - { stack: full, personal: true, work: false }
           - { stack: full, personal: true, work: true }
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7
 
+      # Latest release, like the Homebrew chezmoi on every machine.
       - name: Install chezmoi
         run: |
-          sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin" -t "$CHEZMOI_VERSION"
+          sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin"
           echo "$HOME/.local/bin" >>"$GITHUB_PATH"
 
       - name: Render
