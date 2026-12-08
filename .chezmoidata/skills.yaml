@@ -39,3 +39,5 @@ agent_plugins:
   - name: system-walkthrough
   - name: model-bar
     agents: [claude-code]
+  - name: no-attribution
+    agents: [claude-code]
