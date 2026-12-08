@@ -1,0 +1,23 @@
+#!/bin/sh
+# Stand-in for the 1Password CLI in CI. Answers just enough for chezmoi's
+# onepasswordRead and the .install-1password.sh hook, with placeholder values,
+# so every template renders without access to a vault.
+# Set OP_CI_LOG to a file to see every call chezmoi makes.
+echo "$*" >>"${OP_CI_LOG:-/dev/null}"
+
+# chezmoi puts --session <token> before the subcommand.
+[ "${1:-}" = --session ] && shift 2
+case "$1 ${2:-}" in
+"--version "*) echo "2.30.0" ;;
+"account list")
+    cat <<'JSON'
+[{"url":"https://my.1password.com","email":"ci@example.com","user_uuid":"CIUSERPERSONAL","account_uuid":"CIACCTPERSONAL","shorthand":"my.1password.com"},
+ {"url":"https://axelerant.1password.com","email":"ci@example.com","user_uuid":"CIUSERWORK","account_uuid":"CIACCTWORK","shorthand":"axelerant.1password.com"}]
+JSON
+    ;;
+"signin "*) echo "ci-session-token" ;;
+"read "*) printf 'ci-placeholder' ;;
+"item list") echo "[]" ;;
+"item get") echo "{}" ;;
+*) exit 0 ;;
+esac

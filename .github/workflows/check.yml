@@ -1,0 +1,56 @@
+# Renders the chezmoi source for each kind of machine on every push and pull
+# request, so a template error shows up here instead of on the next
+# `chezmoi update`. Secrets come from a stand-in op (.github/ci/op) that
+# returns placeholders; nothing is applied and no script is run.
+#
+# Run one profile locally with: .github/ci/render.sh STACK PERSONAL WORK
+name: check
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CHEZMOI_VERSION: v2.74.2
+
+jobs:
+  render:
+    name: ${{ matrix.os }} / ${{ matrix.profile.stack }} personal=${{ matrix.profile.personal }} work=${{ matrix.profile.work }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        # Every stack once, plus both sides of the personal and work flags,
+        # which gate the 1Password-backed templates.
+        profile:
+          - { stack: base, personal: false, work: false }
+          - { stack: container, personal: false, work: false }
+          - { stack: agents, personal: false, work: false }
+          - { stack: development, personal: false, work: false }
+          - { stack: full, personal: false, work: false }
+          - { stack: full, personal: true, work: false }
+          - { stack: full, personal: true, work: true }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install chezmoi
+        run: |
+          sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin" -t "$CHEZMOI_VERSION"
+          echo "$HOME/.local/bin" >>"$GITHUB_PATH"
+
+      - name: Render
+        run: >-
+          .github/ci/render.sh
+          "${{ matrix.profile.stack }}"
+          "${{ matrix.profile.personal }}"
+          "${{ matrix.profile.work }}"

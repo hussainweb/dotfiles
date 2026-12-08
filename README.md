@@ -101,3 +101,4 @@ gpg --list-secret-keys E1CE98447E2C7887
 * `.chezmoidata/packages.yaml`: Defines categorized Homebrew taps, brews, casks, npm, and apt packages.
 * `dot_config/`: Configurations for applications typically found in `~/.config/` (Fish, Starship, Ghostty, Atuin, etc.).
 * `run_once_*` / `run_onchange_*`: chezmoi scripts executed during the apply phase to install packages and configure the system.
+* `.github/workflows/check.yml`: CI that renders every template for each stack, on Linux and macOS, with a stand-in `op` (`.github/ci/op`) answering 1Password reads with placeholders. Run one profile locally with `.github/ci/render.sh STACK PERSONAL WORK`, for example `.github/ci/render.sh full true true`.
