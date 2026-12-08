@@ -4,6 +4,11 @@
 # .chezmoidata/skills.yaml, so every Claude Code session loads them. Keeps any
 # other paths already listed there, and every other setting as it is; drops the
 # paths this script used to add.
+#
+# Also turns off Claude Code's own attribution through the attribution
+# setting: the commit trailer, the PR footer, and the session link it adds to
+# cloud and Remote Control commits. The no-attribution plugin is the backstop
+# for what gets past it and for other agents' trailers.
 import json
 import os
 import sys
@@ -45,5 +50,9 @@ if env:
     data["env"] = env
 else:
     data.pop("env", None)
+
+attribution = data.get("attribution") if isinstance(data.get("attribution"), dict) else {}
+attribution.update({"commit": "", "pr": "", "sessionUrl": False})
+data["attribution"] = attribution
 
 print(json.dumps(data, indent=2))
