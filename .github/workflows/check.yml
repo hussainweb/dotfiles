@@ -27,12 +27,13 @@ jobs:
       fail-fast: false
       # Only the machine profiles that exist or plausibly will. A Mac is
       # always personal and work; a full stack is always personal; the
-      # smaller stacks are servers and containers, which are neither.
+      # base and container stacks are servers, which are neither; agent hosts
+      # (infinidum) carry both accounts.
       matrix:
         include:
           - { os: ubuntu-latest, stack: base, personal: false, work: false }
           - { os: ubuntu-latest, stack: container, personal: false, work: false }
-          - { os: ubuntu-latest, stack: agents, personal: false, work: false }
+          - { os: ubuntu-latest, stack: agents, personal: true, work: true }
           - { os: ubuntu-latest, stack: development, personal: true, work: true }
           - { os: ubuntu-latest, stack: full, personal: true, work: false }
           - { os: macos-latest, stack: full, personal: true, work: true }
