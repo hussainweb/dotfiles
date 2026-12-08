@@ -3,7 +3,11 @@
 # `chezmoi update`. Secrets come from a stand-in op (.github/ci/op) that
 # returns placeholders; nothing is applied and no script is run.
 #
-# Run one profile locally with: .github/ci/render.sh STACK PERSONAL WORK
+# Every job runs on Linux. The Mac profile is rendered there with chezmoi told
+# the OS is darwin: templates only branch on the OS, so no macOS runner is
+# needed, and hosted macOS runners can queue for longer than the job takes.
+#
+# Run one profile locally with: .github/ci/render.sh STACK PERSONAL WORK [OS]
 name: check
 
 permissions:
@@ -22,7 +26,7 @@ concurrency:
 jobs:
   render:
     name: ${{ matrix.os }} / ${{ matrix.stack }} personal=${{ matrix.personal }} work=${{ matrix.work }}
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       # Only the machine profiles that exist or plausibly will. A Mac is
@@ -31,12 +35,12 @@ jobs:
       # (infinidum) carry both accounts.
       matrix:
         include:
-          - { os: ubuntu-latest, stack: base, personal: false, work: false }
-          - { os: ubuntu-latest, stack: container, personal: false, work: false }
-          - { os: ubuntu-latest, stack: agents, personal: true, work: true }
-          - { os: ubuntu-latest, stack: development, personal: true, work: true }
-          - { os: ubuntu-latest, stack: full, personal: true, work: false }
-          - { os: macos-latest, stack: full, personal: true, work: true }
+          - { os: linux, stack: base, personal: false, work: false }
+          - { os: linux, stack: container, personal: false, work: false }
+          - { os: linux, stack: agents, personal: true, work: true }
+          - { os: linux, stack: development, personal: true, work: true }
+          - { os: linux, stack: full, personal: true, work: false }
+          - { os: darwin, stack: full, personal: true, work: true }
     steps:
       - uses: actions/checkout@v7
 
@@ -52,3 +56,4 @@ jobs:
           "${{ matrix.stack }}"
           "${{ matrix.personal }}"
           "${{ matrix.work }}"
+          "${{ matrix.os }}"
