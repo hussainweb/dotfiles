@@ -37,7 +37,7 @@ The first time you run the installation (or if you run `chezmoi init` manually),
 * **email**: Your primary email address.
 * **proxmox_endpoint**: (If `personal` is true) The API URL for your Proxmox instance.
 
-Other attributes like **container**, **development**, **media**, **macos**, **workstation**, **rpi**, and **ssh_host** are automatically detected or derived based on the selected stack, OS, and hostname. For example, personal machines default to the `full` stack and disable `ssh_host`, while servers and RPis default to `base` and enable `ssh_host`.
+Other attributes like **container**, **development**, **media**, **macos**, **workstation**, and **ssh_host** are automatically detected or derived based on the selected stack, OS, and hostname. For example, personal machines default to the `full` stack and disable `ssh_host`, while Linux servers default to `base` and enable `ssh_host`.
 
 These values are saved in `~/.config/chezmoi/chezmoi.toml` and will be used automatically for future `chezmoi apply` or `chezmoi update` commands.
 

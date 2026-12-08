@@ -12,7 +12,6 @@
 {{- /* Machine Classification */ -}}
 {{- $is_workstation := eq $computer_name "mini-tirith" -}}
 {{- $is_personal_machine := eq $computer_name "mini-tirith" "the-good-machine" "tiny-tardis" "eressea" -}}
-{{- $is_rpi := eq $hostname "grey-havens" -}}
 
 {{- /* Prompts for persistent settings */ -}}
 {{- $personal := promptBoolOnce . "personal" "Is this machine personal use and has additional tools?" $is_personal_machine -}}
@@ -32,10 +31,10 @@
 {{- $has_agents := or (eq $stack "agents") (eq $stack "development") (eq $stack "full") -}}
 {{- $has_development := or (eq $stack "development") (eq $stack "full") -}}
 {{- $media := eq $stack "full" -}}
-{{- /* ssh_host: true for servers/RPis, false for macOS and known personal workstations */ -}}
+{{- /* ssh_host: true for Linux servers, false for macOS and known personal workstations */ -}}
 {{- $ssh_host := false -}}
 {{- if not $is_macos -}}
-{{-   $ssh_host = or $is_rpi (not $is_personal_machine) -}}
+{{-   $ssh_host = not $is_personal_machine -}}
 {{- end -}}
 
 {{- $proxmox_endpoint := "" -}}
@@ -54,7 +53,6 @@
   media = {{ $media }}
   workstation = {{ $is_workstation }}
   macos = {{ $is_macos }}
-  rpi = {{ $is_rpi }}
   ssh_host = {{ $ssh_host }}
   email = {{ $email | quote }}
   computerName = {{ $computer_name | quote }}
