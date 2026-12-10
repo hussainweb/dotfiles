@@ -4,7 +4,13 @@ if ! command -v fisher &> /dev/null
   curl -sL https://git.io/fisher | source && fisher install jorgebucaran/fisher
 end
 
-fisher install danhper/fish-ssh-agent
+# fish-ssh-agent used to be installed here. It starts an empty ssh-agent in
+# every shell that lacks one, so on a host reached by agent forwarding it hid
+# the forwarded agent behind one holding no keys and left hundreds running.
+# The keys live in 1Password or on disk, so nothing needs a local agent.
+if fisher list | string match -q danhper/fish-ssh-agent
+  fisher remove danhper/fish-ssh-agent
+end
 fisher install decors/fish-colored-man
 fisher install edc/bass
 fisher install franciscolourenco/done
