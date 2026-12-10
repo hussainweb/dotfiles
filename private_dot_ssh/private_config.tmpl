@@ -33,8 +33,9 @@ Host *
 {{- if .ssh_host }}
 
 # Long-lived multiplexer sessions outlive the login whose SSH_AUTH_SOCK they
-# captured. ~/.ssh/rc keeps this symlink pointed at the current forwarded
-# agent, so ssh still reaches a live agent from a stale environment.
+# captured. ~/.ssh/rc points this symlink at each new login's forwarded agent,
+# and ssh-agent-relink repoints it at a live one when the login it named has
+# gone, so ssh still reaches an agent from a stale environment.
 #
 # Match on a reply, not on the socket file. sshd unlinks a forwarded socket
 # when its login ends, but a link that stalls leaves the socket behind in the
@@ -43,15 +44,13 @@ Host *
 # pinned to a socket that never replies, and ssh blocked forever - it applies
 # no timeout to the agent and has nothing to fall back to. Asking the agent to
 # list identities is the cheapest request that proves something is answering,
-# and the bound caps a stalled agent at two seconds instead of the session.
-Match host * exec "SSH_AUTH_SOCK=$HOME/.ssh/agent.sock timeout 2 ssh-add -l >/dev/null 2>&1"
+# and a bound caps a stalled agent at a second instead of the session.
+# ssh-agent-relink does that probing and repairs the link before answering.
+Match host * exec "$HOME/.local/bin/ssh-agent-relink"
     IdentityAgent ~/.ssh/agent.sock
 
-# agent.sock follows whichever login came last, and that is not always one
-# that is still alive. A client such as the Herdr UI opens bursts of short
-# sessions; each repoints the link and then takes its socket with it, leaving
-# agent.sock dangling while the long-lived session is still up. Herdr keeps
-# its panes' SSH_AUTH_SOCK pointed at that live session, so try it next.
+# No forwarded agent answers. A session can still carry a working agent of its
+# own in SSH_AUTH_SOCK, such as a desktop agent on this machine, so try it.
 Match host * exec "timeout 2 ssh-add -l >/dev/null 2>&1"
     IdentityAgent SSH_AUTH_SOCK
 {{- end }}

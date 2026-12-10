@@ -1,0 +1,49 @@
+#!/bin/sh
+#
+# Point ~/.ssh/agent.sock at a forwarded agent that answers, and say whether
+# one does. ~/.ssh/config runs this from a Match exec before every connection.
+#
+# ~/.ssh/rc repoints the link on each login, but that alone leaves it dangling
+# too often. The login that set it last may have been one of the short
+# sessions a client such as the Herdr UI opens in bursts, and sshd unlinks a
+# forwarded socket the moment its login ends, while an older login is still up
+# with a socket that works. Nothing on this side bridges the agent any more
+# (herdr-core does not), so the link is the only way a long-lived session
+# reaches the agent, and it has to be repaired at the point of use.
+#
+# So: if the link already answers, leave it. Otherwise try every forwarded
+# socket sshd has made, newest first, and link the first one that answers.
+# Only sshd's sockets count. A local ssh-agent's socket would answer too, but
+# it holds none of the keys that live on the forwarding machine.
+#
+# "Answers" means `ssh-add -l` lists identities within a second: a stalled link
+# leaves its socket in place, accepting connections and never replying, so the
+# socket existing proves nothing (see ~/.ssh/config).
+#
+# Exits 0 when agent.sock answers afterwards, 1 when nothing does. Must stay
+# silent: ssh runs it while setting up a connection.
+
+link="${HOME}/.ssh/agent.sock"
+
+answers() {
+	SSH_AUTH_SOCK="$1" timeout 1 ssh-add -l >/dev/null 2>&1
+}
+
+answers "${link}" && exit 0
+
+# OpenSSH 10 puts forwarded sockets in ~/.ssh/agent/s.*.sshd.*; older releases
+# use /tmp/ssh-*/agent.*. ls -t sorts the newest login first.
+# shellcheck disable=SC2012
+for sock in $(ls -t "${HOME}"/.ssh/agent/s.*.sshd.* /tmp/ssh-*/agent.* 2>/dev/null); do
+	[ -S "${sock}" ] && [ -O "${sock}" ] || continue
+	answers "${sock}" || continue
+	# Build under a private name and rename into place, so a concurrent ssh or
+	# login never sees agent.sock missing.
+	ln -sfn "${sock}" "${link}.relink.$$" 2>/dev/null &&
+		mv -f "${link}.relink.$$" "${link}" 2>/dev/null &&
+		exit 0
+	rm -f "${link}.relink.$$"
+	exit 1
+done
+
+exit 1
