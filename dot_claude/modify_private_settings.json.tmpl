@@ -46,6 +46,12 @@ if paths:
 else:
     env.pop("CLAUDE_CODE_PLUGIN_DIRS", None)
 
+{{ if eq .chezmoi.os "linux" -}}
+# /tmp is a RAM-backed tmpfs with a per-user quota on Linux, and scratchpads can
+# grow to gigabytes; ~/.config/user-tmpfiles.d/claude.conf ages this folder out.
+env["CLAUDE_CODE_TMPDIR"] = os.path.expanduser("~/.cache/claude-tmp")
+{{ end -}}
+
 if env:
     data["env"] = env
 else:

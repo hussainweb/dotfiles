@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 
 {{ if eq .chezmoi.os "linux" -}}
+# Linux system settings. Runs whenever this script or a file hashed below changes.
+
 # Increase inotify limits for Docker and other file-watching tools
-# This script runs whenever the limits are updated in the template.
 # Hash: {{ "fs.inotify.max_user_instances=512\nfs.inotify.max_user_watches=524288" | sha256sum }}
 
 echo "Configuring inotify limits..."
@@ -11,4 +12,15 @@ sudo sysctl fs.inotify.max_user_watches=524288
 
 # Make it persistent across reboots
 echo -e "fs.inotify.max_user_instances=512\nfs.inotify.max_user_watches=524288" | sudo tee /etc/sysctl.d/99-inotify.conf > /dev/null
+
+# Apply the user tmpfiles.d rules (~/.config/user-tmpfiles.d) at login and age
+# their folders out daily. Both units ship with systemd but start disabled.
+# user-tmpfiles.d/claude.conf hash: {{ include "dot_config/user-tmpfiles.d/claude.conf" | sha256sum }}
+if systemctl --user show-environment > /dev/null 2>&1; then
+    echo "Enabling systemd user tmpfiles..."
+    systemctl --user enable --now systemd-tmpfiles-setup.service systemd-tmpfiles-clean.timer
+    systemd-tmpfiles --user --create
+else
+    echo "No systemd user session, skipping user tmpfiles"
+fi
 {{ end -}}
