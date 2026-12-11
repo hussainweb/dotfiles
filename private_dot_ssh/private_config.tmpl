@@ -33,9 +33,8 @@ Host *
 {{- if .ssh_host }}
 
 # Long-lived multiplexer sessions outlive the login whose SSH_AUTH_SOCK they
-# captured. ~/.ssh/rc points this symlink at each new login's forwarded agent,
-# and ssh-agent-relink repoints it at a live one when the login it named has
-# gone, so ssh still reaches an agent from a stale environment.
+# captured. ssh-agent-relink keeps this symlink pointed at a forwarded agent
+# that answers, so ssh still reaches one from a stale environment.
 #
 # Match on a reply, not on the socket file. sshd unlinks a forwarded socket
 # when its login ends, but a link that stalls leaves the socket behind in the
@@ -49,10 +48,6 @@ Host *
 Match host * exec "$HOME/.local/bin/ssh-agent-relink"
     IdentityAgent ~/.ssh/agent.sock
 
-# No forwarded agent answers. A session can still carry a working agent of its
-# own in SSH_AUTH_SOCK, such as a desktop agent on this machine, so try it.
-Match host * exec "timeout 2 ssh-add -l >/dev/null 2>&1"
-    IdentityAgent SSH_AUTH_SOCK
 {{- end }}
 
 {{- if eq .chezmoi.os "darwin" }}
@@ -66,8 +61,8 @@ Match host * exec "test -S ~/.1password/agent.sock"
 
 # Reached only when no agent above answered, since ssh keeps the first value
 # it obtains. Pin IdentityAgent rather than leaving it unset: unset, ssh falls
-# back to SSH_AUTH_SOCK, which in a stale multiplexer pane names the very
-# socket that just failed the probe, and the hang returns by the back door.
+# back to SSH_AUTH_SOCK, which in a stale multiplexer pane can name a socket
+# that never answers, and the hang returns by the back door.
 # Nothing is lost by this. If no agent answers then a host whose key lives
 # only in the agent could not have authenticated either way; the difference is
 # that it now fails in a second with a clear error instead of hanging.

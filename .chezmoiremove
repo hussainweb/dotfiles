@@ -2,5 +2,8 @@
 .config/zsh/functions/chezmoi
 .config/fish/functions/chezmoi.fish
 
+# ~/.ssh/rc repointed agent.sock at each login; ssh-agent-relink replaced it
+{{ if .ssh_host }}.ssh/rc{{ end }}
+
 # Entire CLI, formerly installed by the curl script in .chezmoidata/packages.yaml
 .local/bin/entire

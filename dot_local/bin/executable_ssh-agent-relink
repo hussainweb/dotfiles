@@ -3,13 +3,13 @@
 # Point ~/.ssh/agent.sock at a forwarded agent that answers, and say whether
 # one does. ~/.ssh/config runs this from a Match exec before every connection.
 #
-# ~/.ssh/rc repoints the link on each login, but that alone leaves it dangling
-# too often. The login that set it last may have been one of the short
-# sessions a client such as the Herdr UI opens in bursts, and sshd unlinks a
-# forwarded socket the moment its login ends, while an older login is still up
-# with a socket that works. Nothing on this side bridges the agent any more
-# (herdr-core does not), so the link is the only way a long-lived session
-# reaches the agent, and it has to be repaired at the point of use.
+# Long-lived sessions (multiplexer servers, their panes, the agents in them)
+# keep the SSH_AUTH_SOCK of the login that started them, and sshd unlinks a
+# forwarded socket the moment its login ends. A symlink is resolved at
+# connect() time, so one stable path that is kept pointed at a live login's
+# socket gives those sessions an agent that never goes stale. Logins come and
+# go in bursts (the Herdr UI opens many short ones), so the link is repaired
+# here, at the point of use, rather than when a login starts.
 #
 # So: if the link already answers, leave it. Otherwise try every forwarded
 # socket sshd has made, newest first, and link the first one that answers.
