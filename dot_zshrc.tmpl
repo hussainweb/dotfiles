@@ -1,6 +1,5 @@
 # Path setup
 typeset -U path
-path+=("{{ .chezmoi.homeDir }}/.local/bin")
 path+=("{{ .chezmoi.homeDir }}/.composer/vendor/bin")
 
 # Set up Homebrew
@@ -11,6 +10,9 @@ elif [[ -d /home/linuxbrew/.linuxbrew/bin ]]; then
 elif [[ -d /usr/local/bin/brew ]]; then
     eval "$(/usr/local/bin/brew shellenv)"
 fi
+
+# Keep ~/.local/bin ahead of system and Homebrew paths (e.g. for the Linux `op` wrapper)
+path=("{{ .chezmoi.homeDir }}/.local/bin" $path)
 
 {{ if .personal -}}
 path+=("{{ .chezmoi.homeDir }}/.antigravity/antigravity/bin")

@@ -1,4 +1,3 @@
-fish_add_path -g "{{ .chezmoi.homeDir }}/.local/bin"
 fish_add_path -g "{{ .chezmoi.homeDir }}/.composer/vendor/bin"
 
 # Set up Homebrew
@@ -11,6 +10,9 @@ else if test -d /usr/local/bin
         /usr/local/bin/brew shellenv | source
     end
 end
+
+# Keep ~/.local/bin ahead of system and Homebrew paths (e.g. for the Linux `op` wrapper)
+fish_add_path -g -m "{{ .chezmoi.homeDir }}/.local/bin"
 
 set -x GPG_TTY (tty)
 set -x fish_emoji_width 2

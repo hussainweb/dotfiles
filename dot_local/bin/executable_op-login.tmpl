@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+#
+# Sign in to 1Password CLI accounts on Linux and cache their session tokens in
+# $XDG_RUNTIME_DIR/chezmoi-op via .chezmoi-op so ~/.local/bin/op (and chezmoi)
+# pick them up automatically across all running shells and agent sessions.
+#
+# Usage:
+#   op-login                  # sign in to all accounts configured for this host
+#   op-login <account> [...]  # sign in to specific account(s)
+set -euo pipefail
+
+chezmoi_op={{ joinPath .chezmoi.sourceDir ".chezmoi-op" | quote }}
+if [ ! -x "$chezmoi_op" ]; then
+    echo "op-login: missing executable $chezmoi_op" >&2
+    exit 1
+fi
+
+if [ -z "${XDG_RUNTIME_DIR:-}" ]; then
+    fallback="/run/user/$(id -u)"
+    if [ -d "$fallback" ] && [ -w "$fallback" ]; then
+        export XDG_RUNTIME_DIR="$fallback"
+    else
+        echo "op-login: XDG_RUNTIME_DIR is unset and $fallback is unavailable; session cannot be cached" >&2
+        exit 1
+    fi
+fi
+
+{{- $op_accounts := list -}}
+{{- if or .personal .ssh_host -}}
+{{-   $op_accounts = append $op_accounts "my.1password.com" -}}
+{{- end -}}
+{{- if .work -}}
+{{-   $op_accounts = append $op_accounts "axelerant.1password.com" -}}
+{{- end }}
+
+if [ "$#" -gt 0 ]; then
+    accounts=("$@")
+else
+    accounts=({{ range $op_accounts }}{{ . | quote }} {{ end }})
+fi
+
+if [ "${#accounts[@]}" -eq 0 ]; then
+    echo "op-login: no 1Password accounts configured; pass an account address or shorthand" >&2
+    exit 1
+fi
+
+for account in "${accounts[@]}"; do
+    "$chezmoi_op" session-env "$account" >/dev/null
+    echo "Signed in to $account (cached in $XDG_RUNTIME_DIR/chezmoi-op)"
+done

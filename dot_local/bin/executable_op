@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+#
+# Wrap the 1Password CLI on Linux so every invocation picks up active session
+# tokens cached in $XDG_RUNTIME_DIR/chezmoi-op (written by .chezmoi-op or
+# op-login).
+#
+# Long-lived processes (Claude Code, Antigravity, tmux panes) snapshot their
+# environment at launch, so an `eval $(op signin)` in another pane never
+# reaches them — and 1Password CLI sessions expire after 30 minutes anyway.
+# Loading the tmpfs token cache at the point of use lets you run `op-login` in
+# another pane (or Ctrl+Z -> op-login -> fg) and retry without restarting the
+# agent or losing its prompt cache.
+set -euo pipefail
+
+# Locate the real `op` binary on PATH, skipping this wrapper's own directory.
+self_dir=$(cd "$(dirname "$0")" && pwd -P)
+real_op=""
+IFS=: read -ra path_dirs <<< "${PATH:-}"
+for dir in "${path_dirs[@]}"; do
+    [ -n "$dir" ] || continue
+    candidate="$dir/op"
+    [ -x "$candidate" ] && [ ! -d "$candidate" ] || continue
+    cand_dir=$(cd "$dir" 2>/dev/null && pwd -P) || continue
+    if [ "$cand_dir" != "$self_dir" ]; then
+        real_op="$candidate"
+        break
+    fi
+done
+
+if [ -z "$real_op" ]; then
+    echo "op: real 1Password CLI binary not found in PATH" >&2
+    exit 127
+fi
+
+# Skip injecting cached tokens on signin/signout so stale tokens cannot interfere.
+case "${1:-}" in
+    signin|signout) ;;
+    *)
+        runtime_dir="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+        cache_dir="$runtime_dir/chezmoi-op"
+        if [ -d "$cache_dir" ] && [ -O "$cache_dir" ]; then
+            shopt -s nullglob
+            for file in "$cache_dir"/*; do
+                [ -f "$file" ] && [ -O "$file" ] && [ -s "$file" ] || continue
+                uid="${file##*/}"
+                case "$uid" in
+                    *[!A-Za-z0-9]*) continue ;;
+                esac
+                token=$(<"$file")
+                if [ -n "$token" ]; then
+                    export "OP_SESSION_${uid}=${token}"
+                fi
+            done
+        fi
+        ;;
+esac
+
+exec "$real_op" "$@"

@@ -8,6 +8,8 @@ CLAUDE.md
 .beads
 .dolt
 {{ if not .ssh_host }}.local/bin/ssh-agent-relink{{ end }}
+{{ if ne .chezmoi.os "linux" }}.local/bin/op{{ end }}
+{{ if ne .chezmoi.os "linux" }}.local/bin/op-login{{ end }}
 {{ if not .macos }}.config/herdr-app/**{{ end }}
 {{ if ne .chezmoi.os "linux" }}.config/user-tmpfiles.d/**{{ end }}
 {{ if not .development }}.gemini/antigravity-cli/**{{ end }}
