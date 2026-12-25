@@ -10,6 +10,7 @@ CLAUDE.md
 {{ if not .ssh_host }}.local/bin/ssh-agent-relink{{ end }}
 {{ if ne .chezmoi.os "linux" }}.local/bin/op{{ end }}
 {{ if ne .chezmoi.os "linux" }}.local/bin/op-login{{ end }}
+{{ if ne .chezmoi.os "linux" }}.gemini/config/rules/1password.md{{ end }}
 {{ if not .macos }}.config/herdr-app/**{{ end }}
 {{ if ne .chezmoi.os "linux" }}.config/user-tmpfiles.d/**{{ end }}
 {{ if not .development }}.gemini/antigravity-cli/**{{ end }}

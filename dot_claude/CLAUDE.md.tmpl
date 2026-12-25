@@ -4,3 +4,7 @@
 {{ template "clipboard.md" . }}
 {{ template "beads-tracking.md" . }}
 {{ template "task-routing.md" . }}
+{{- if eq .chezmoi.os "linux" }}
+
+{{ template "1password-linux.md" . }}
+{{- end }}
