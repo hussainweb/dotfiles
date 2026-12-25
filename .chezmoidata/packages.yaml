@@ -260,4 +260,4 @@ packages:
   init:
     rtk:
       - rtk init -g --auto-patch
-      - rtk init --agent antigravity --auto-patch
+      - rtk init -g --agent antigravity --auto-patch
