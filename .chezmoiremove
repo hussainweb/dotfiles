@@ -7,3 +7,6 @@
 
 # Entire CLI, formerly installed by the curl script in .chezmoidata/packages.yaml
 .local/bin/entire
+
+# Stray Antigravity RTK plugin written to $HOME before -g was added to rtk init
+.agents/plugins/rtk
