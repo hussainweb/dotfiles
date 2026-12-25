@@ -13,7 +13,7 @@ elif [[ -d /usr/local/bin/brew ]]; then
 fi
 
 {{ if .personal -}}
-path+=("/Users/hw/.antigravity/antigravity/bin")
+path+=("{{ .chezmoi.homeDir }}/.antigravity/antigravity/bin")
 {{- end }}
 export PATH
 

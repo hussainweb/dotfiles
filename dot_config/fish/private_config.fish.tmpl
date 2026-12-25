@@ -66,7 +66,7 @@ starship init fish | source
 
 {{ if .personal -}}
 # Added by Antigravity
-fish_add_path /Users/hw/.antigravity/antigravity/bin
+fish_add_path "{{ .chezmoi.homeDir }}/.antigravity/antigravity/bin"
 {{- end }}
 
 {{ if .personal -}}
