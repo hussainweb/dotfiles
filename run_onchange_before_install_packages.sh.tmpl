@@ -208,7 +208,7 @@ fi
 if command -v rtk &> /dev/null; then
     echo "Initializing RTK..."
     {{ range .packages.init.rtk -}}
-    {{ . }} || true
+    RTK_TELEMETRY_DISABLED=1 {{ . }} </dev/null || true
     {{ end }}
 fi
 
