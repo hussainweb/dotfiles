@@ -35,6 +35,7 @@ global_skills:
 # A plugin that only one agent can load names it under `agents`.
 agent_plugins:
   - name: beads
+  - name: code-mode
   - name: git
   - name: system-walkthrough
   - name: model-bar
